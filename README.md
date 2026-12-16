@@ -132,6 +132,7 @@ skill/fathom/
   references/method.md     the full method: all three lenses, stories and a worked example
 fathom-skill.zip           ready to upload to Claude
 docs/                      screenshots
+SOURCES.md                 full citations and what's original
 ```
 
 Everything is plain HTML, CSS and JavaScript, with no build step and no dependencies.
@@ -140,11 +141,17 @@ Everything is plain HTML, CSS and JavaScript, with no build step and no dependen
 
 Ideas, fixes and new worked examples are welcome. Open an issue or a pull request. If you add an example, keep it realistic and specific, and make sure it shows every lens it uses.
 
-## Credits
+## The method and its sources
 
-- **First principles:** summarised from the guide *How to Use First Principles Thinking to Solve Any Problem*, with background from [Farnam Street](https://fs.blog/first-principles/), Socratic questioning, Chesterton's fence and Richard Feynman.
-- **Systems thinking:** Donella Meadows (*Thinking in Systems*, "Leverage Points"), Peter Senge (*The Fifth Discipline*, system archetypes) and the iceberg model.
-- **Game theory:** John Nash (equilibrium), Robert Axelrod (*The Evolution of Cooperation*), Fisher and Ury (*Getting to Yes*, BATNA), Brandenburger and Nalebuff (*Co-opetition*, PARTS), Thomas Schelling (credible commitments) and Charlie Munger on incentives.
+**The three-lens method is original to Fathom.** It sequences first principles, systems thinking and game theory (dig down, zoom out, read the game, then rebuild and test) so that each lens covers the blind spot of the one before. It recommends only the lenses that fit the problem. It turns the leverage point and the "change the game" moves into building blocks for the plan. And it extends the five-question stress test with a ripple check: *And then what?* and *How will the others respond?*
+
+The tools inside each lens are well established, and credit belongs to their originators:
+
+- **First principles:** the guide *How to Use First Principles Thinking to Solve Any Problem* is the primary source for the rules, the five questions and the stories. It builds on Aristotle, Toyota's Five Whys (Toyoda and Ohno), Chesterton's fence, the Feynman technique, Socratic questioning, inversion, Bezos's one-way and two-way doors, and [Farnam Street](https://fs.blog/first-principles/).
+- **Systems thinking:** Donella Meadows (*Thinking in Systems*, "Leverage Points"), Jay Forrester (system dynamics), Peter Senge (*The Fifth Discipline*) and Daniel Kim (system archetypes), Garrett Hardin (the tragedy of the commons), and the iceberg model.
+- **Game theory:** John Nash (equilibrium); Flood, Dresher and Tucker (the prisoner's dilemma); Robert Axelrod (*The Evolution of Cooperation*); Fisher, Ury and Patton (*Getting to Yes*, BATNA); Brandenburger and Nalebuff (*Co-opetition*, PARTS); Thomas Schelling (credible commitments); Goodhart's law; and Charlie Munger on incentives.
+
+Full citations, including the source of every story, are in **[SOURCES.md](SOURCES.md)**. You can also see them in the app: **Sources & credits** in the footer. Priya's example is fictional and was written for Fathom.
 
 ## License
 

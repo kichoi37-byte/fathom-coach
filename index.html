@@ -29,7 +29,7 @@
   <main id="app" class="app" tabindex="-1"></main>
 
   <footer class="foot">
-    <span>Built on first principles (from <em>How to Use First Principles Thinking to Solve Any Problem</em>), systems thinking and game theory. Your answers stay in this browser.</span>
+    <span>An original three-lens method built on first principles, systems thinking and game theory. <button class="foot-link" data-action="sources">Sources &amp; credits</button> · Your answers stay in this browser.</span>
     <span class="foot-note">A thinking tool, not professional medical, legal or financial advice.</span>
   </footer>
 
@@ -61,6 +61,51 @@
         <button type="submit" class="btn primary" id="saveSettings">Save</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="sources" class="modal wide">
+    <div class="modal-body">
+      <h2>Sources &amp; credits</h2>
+      <p><b>The method is original.</b> Fathom puts three established fields in one sequence: dig down, zoom out, read the game, then rebuild and test. Step 1 recommends only the lenses that fit, the leverage point and "change the game" moves feed straight into the options, and a ripple check adds "and then what?" and "how will the others respond?" to the stress test. The tools inside each lens come from these sources.</p>
+      <div class="src-grid">
+        <section>
+          <h3>First principles</h3>
+          <ul>
+            <li><i>How to Use First Principles Thinking to Solve Any Problem</i>, the primary source for the rules, the five questions and the stories (Mark, Sara, the keys, the report, the cakes, the ham)</li>
+            <li>Aristotle on first principles</li>
+            <li>Toyoda &amp; Ohno, Five Whys</li>
+            <li>Chesterton's fence (<i>The Thing</i>, 1929)</li>
+            <li>Feynman; Socratic questioning (Paul &amp; Elder)</li>
+            <li>Munger, inversion; Bezos, one-way and two-way doors</li>
+            <li>Farnam Street</li>
+          </ul>
+        </section>
+        <section>
+          <h3>Systems thinking</h3>
+          <ul>
+            <li>Donella Meadows, <i>Thinking in Systems</i> and "Leverage Points"</li>
+            <li>Jay Forrester, system dynamics</li>
+            <li>Peter Senge, <i>The Fifth Discipline</i>; Daniel Kim, system archetypes</li>
+            <li>Garrett Hardin, the tragedy of the commons</li>
+            <li>The iceberg model (systems-thinking tradition)</li>
+            <li>Duranton &amp; Turner, induced demand</li>
+          </ul>
+        </section>
+        <section>
+          <h3>Game theory</h3>
+          <ul>
+            <li>John Nash, equilibrium</li>
+            <li>Flood, Dresher &amp; Tucker, the prisoner's dilemma</li>
+            <li>Robert Axelrod, <i>The Evolution of Cooperation</i></li>
+            <li>Fisher, Ury &amp; Patton, <i>Getting to Yes</i> (BATNA)</li>
+            <li>Brandenburger &amp; Nalebuff, <i>Co-opetition</i> (PARTS)</li>
+            <li>Thomas Schelling, commitments; Goodhart's law; Munger on incentives</li>
+          </ul>
+        </section>
+      </div>
+      <p class="fine">Priya's example is fictional and written for Fathom. Full citations: <a href="https://github.com/kichoi37-byte/fathom-coach/blob/main/SOURCES.md" target="_blank" rel="noopener">SOURCES.md</a>. Typefaces: Geist and Geist Mono by Vercel. AI coach: Claude, by Anthropic.</p>
+      <div class="modal-actions"><span class="spacer"></span><button type="button" class="btn primary" id="closeSources" autofocus>Close</button></div>
+    </div>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

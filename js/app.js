@@ -129,6 +129,7 @@
       <div class="lens-grid">
         ${FP.LENSES.map((l) => `<div class="lens lens-${l.k}">${svgLens(l.k)}<span class="lens-verb">${esc(l.verb)}</span><h3>${esc(l.name)}</h3><p>${esc(l.line)}</p></div>`).join("")}
       </div>
+      <p class="lens-foot">An original method that combines three well-established fields. <button class="foot-link" data-action="sources">See the sources it builds on →</button></p>
     </section>
     <section class="when">
       <h2>When it's worth it</h2>
@@ -644,6 +645,7 @@
       case "next": next(); break;
       case "goto": go(+d.i); break;
       case "settings": openSettings(); break;
+      case "sources": $("#sources").showModal(); break;
       case "ask": askCoach(); break;
       case "use-sugg": useSuggestion(d.type, d.text); break;
       case "add-belief": addBelief(); break;
@@ -694,6 +696,9 @@
   $("#cancelSettings").addEventListener("click", () => dlg.close());
   $("#clearKey").addEventListener("click", () => { localStorage.removeItem("fpcoach.key"); sessionStorage.removeItem("fpcoach.key"); $("#apiKey").value = ""; dlg.close(); toast("Key removed"); render(); });
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  const src = $("#sources");
+  $("#closeSources").addEventListener("click", () => src.close());
+  src.addEventListener("click", (e) => { if (e.target === src) src.close(); });
 
   /* ======================= Blueprint ======================= */
   function blueprintData() {
