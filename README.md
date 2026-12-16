@@ -33,14 +33,14 @@ Engaging details: live flags for jargon, built-in solutions and absolute words (
 **Locally:** no build step and no dependencies.
 
 ```bash
-git clone https://github.com/<you>/first-principles-coach.git
+git clone https://github.com/kichoi37-byte/first-principles-coach.git
 cd first-principles-coach
 python3 -m http.server 8000     # then open http://localhost:8000
 ```
 
 You can also just double-click `index.html`.
 
-**Publish free with GitHub Pages:** go to the repo's **Settings → Pages**, then under **Source** choose *Deploy from a branch*, pick branch `main` and folder `/ (root)`, and save. Your coach will be live at `https://<you>.github.io/first-principles-coach/`.
+**Publish free with GitHub Pages:** go to the repo's **Settings → Pages**, then under **Source** choose *Deploy from a branch*, pick branch `main` and folder `/ (root)`, and save. Your coach will be live at `https://kichoi37-byte.github.io/first-principles-coach/`.
 
 ### The optional live AI coach
 
