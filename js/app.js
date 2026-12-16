@@ -236,7 +236,12 @@
     you() {
       const t = state.profile.stakes && state.profile.stuck ? Coach.triage(state.profile) : null;
       return `
-        <p class="intro">Tell me a little about you and the problem, so the coaching fits your situation.</p>
+        <div class="howto">
+          <p class="howto-label">How Fathom works</p>
+          <p>In about 15 minutes, you'll look at your problem through three lenses. First you <b>dig down</b> to what's actually true. Then you <b>zoom out</b> to what keeps it going, and <b>read the game</b> to see how others will react. Last, you <b>rebuild</b> a plan and test it small.</p>
+          <ol class="howto-phases">${FP.PHASES.map((ph, i) => `<li class="${i === 0 ? "on" : ""}">${esc(ph.label)}</li>`).join('<li class="sep" aria-hidden="true">→</li>')}</ol>
+        </div>
+        <p class="intro">Start by telling me a little about you and the problem, so the coaching fits your situation.</p>
         ${field("What should I call you?", "profile.name", { type: "text", ph: "First name", opt: true })}
         <div class="group"><p class="q">I am a…</p><div class="chips">${chips("profile.role", FP.ROLES)}</div></div>
         <div class="group"><p class="q">This problem is mostly about…</p><div class="chips">${chips("profile.area", FP.AREAS)}</div></div>
