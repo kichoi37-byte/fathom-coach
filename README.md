@@ -1,70 +1,121 @@
-# First Principles Coach
+<div align="center">
 
-**Stop copying. Start reasoning.** An interactive coach that takes you from a stuck problem to a tested plan in about 12 minutes. Along the way it breaks your problem down to the few things you know are true, then helps you build a better answer up from there.
+# Fathom
 
-It's based on the guide *How to Use First Principles Thinking to Solve Any Problem*, plus widely used practices: Socratic questioning, Chesterton's fence, inversion and the Feynman test.
+**See to the bottom of any problem.**
 
-There are two ways to use it:
+A 15-minute problem-solving coach that works through three lenses: **first principles**, **systems thinking** and **game theory**.
+
+[**Try it live →**](https://kichoi37-byte.github.io/fathom-coach/) &nbsp;·&nbsp; [Install the Claude Skill](#use-it-as-a-claude-skill) &nbsp;·&nbsp; [How it works](#how-it-works)
+
+![Fathom welcome screen](docs/welcome.jpg)
+
+</div>
+
+---
+
+## Why Fathom
+
+Most hard problems stay stuck for one of three reasons:
+
+1. **We copy.** We solve the problem the way others did and inherit every hidden assumption along with their answer.
+2. **We patch the symptom.** We fix this week's event and miss the set-up that keeps producing it.
+3. **We forget the other players.** We make a plan that only works if nobody else reacts.
+
+Fathom takes you through each of these in turn and ends with a one-page plan and a small, cheap test you can run this week. It's built for the decisions that matter: a strong disagreement with a stakeholder, a conflict of interest, a negotiation, a career move, or a problem that keeps coming back.
+
+| Lens | Question it answers | Tools you'll use |
+|---|---|---|
+| **First principles** · *dig down* | What's actually true here? | Fact vs assumption sorting, Five Whys, the minimum version, the five questions that break an assumption, the Feynman test, Chesterton's fence |
+| **Systems thinking** · *zoom out* | Why does this keep happening? | The iceberg (event → pattern → structure → mindset), reinforcing and balancing loops, delays, system traps, leverage points |
+| **Game theory** · *read the game* | How will everyone else respond? | Players and incentives, equilibrium, one-off vs repeated games, fixed vs growing pie, walk-away option (BATNA), changing the game |
+
+---
+
+## How it works
+
+Thirteen short steps in five phases. Four of them are optional, and Fathom recommends the systems and players steps when your answers on step 1 suggest they'll help.
+
+| Phase | Steps |
+|---|---|
+| **1 · Understand** | **You:** your role, the stakes and what the problem is like, with an honest check of whether it's worth the effort · **The problem** in one sentence, plus the 12-year-old test · **The real goal** (the hole, not the drill) |
+| **2 · Dig down** | **Beliefs:** write down everything you believe · **Sort:** fact, assumption or inherited rule · **Five whys** *(optional)* · **Parts & minimum** *(optional)* |
+| **3 · Zoom out** | **The system** *(optional):* the iceberg, the loops and the leverage point · **The players** *(optional):* who wants what, the type of game, where it settles, and how to change it |
+| **4 · Rebuild** | **Rebuild:** three options built from checked facts only · **Stress test:** five questions against the load-bearing belief, plus a ripple check (*and then what? how will the others respond?*) |
+| **5 · Act** | **Small test:** a cheap experiment with a pass line set in advance · **Blueprint:** your one-page plan, ready to copy, download or print |
+
+<table>
+<tr>
+<td width="50%"><img src="docs/systems.jpg" alt="The systems step: an iceberg, two feedback loops and a leverage point" /></td>
+<td width="50%"><img src="docs/players.jpg" alt="The players step: a table of players, what they want and how they'll respond" /></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Zoom out:</b> the iceberg, the loops, the leverage point</sub></td>
+<td align="center"><sub><b>Read the game:</b> players, incentives and where it settles</sub></td>
+</tr>
+</table>
+
+### Things that make it feel alive
+
+- **A coach at every step.** Instant guided tips react as you type. They flag jargon, a solution hidden in your goal, absolute words ("can't", "always"), blame on a person instead of a set-up, and leverage points that secretly rely on willpower.
+- **An optional live AI coach.** Add your own Anthropic API key and Claude reads your answers, pushes back like a sharp mentor, and gives suggestions you can add in one click.
+- **Worked example.** Load *Priya's case* in one click and click through a fully completed session. Priya is a head of product whose head of sales keeps promising custom features to close deals while outages drive customers away. It covers stakeholder influence, misaligned incentives and a strong disagreement with a peer.
+- **Small touches:** a running count of assumptions uncovered, a cost-breakdown chart, real stories at every step, autosave and resume, keyboard shortcuts (<kbd>⌘</kbd>/<kbd>Ctrl</kbd> + <kbd>Enter</kbd> to go to the next step), and a print stylesheet that prints just your blueprint.
+
+---
+
+## Two ways to use it
 
 | | **Web app** | **Claude Skill** |
 |---|---|---|
 | Best for | Anyone. Share a link. | People who already use Claude |
-| Setup | None. Open the page. | Upload once to Claude |
-| Coaching | Guided tips, plus an optional live AI coach (your own Anthropic API key) | Fully conversational, using your Claude plan, no API key |
-| Output | One-page blueprint: copy, download `.md`, or print to PDF | Blueprint in the chat |
+| Setup | None. Open the page. | Upload once |
+| Coaching | Guided tips, plus an optional live AI coach (your own key) | Fully conversational, using your Claude plan, no API key |
+| Output | Blueprint: copy as text, download `.md`, or print to PDF | Blueprint in the chat |
 
----
+### Use the web app
 
-## The journey (11 short steps)
+Open **[kichoi37-byte.github.io/fathom-coach](https://kichoi37-byte.github.io/fathom-coach/)**. That's it.
 
-| Phase | Steps | From the guide |
-|---|---|---|
-| **Understand** | 1. You: who you are and what's at stake, with an honest "is this worth it?" check · 2. The problem in one sentence, plus the 12-year-old test · 3. The real goal (the hole, not the drill) | §1, §6, §10, §12 |
-| **Break down** | 4. Brain dump of beliefs · 5. Sort each one: fact, assumption or inherited rule · 6. Five whys · 7. Parts and minimum | §2–5, §7, §8, §16 |
-| **Rebuild** | 8. Three options built from facts only · 9. Five questions against the load-bearing belief | §9, §17 |
-| **Act** | 10. A small, cheap test with a pass line set in advance · 11. Your blueprint | §11, §15 |
-
-Engaging details: live flags for jargon, built-in solutions and absolute words ("can't", "always"); a running count of "assumptions uncovered"; a cost-breakdown chart; worked examples (Mark, Sara, the ham, the rocket) at every step; autosave and resume; and a full walk-through of Mark's case you can load in one click.
-
----
-
-## Run the web app
-
-**Locally:** no build step and no dependencies.
+To run it locally, you don't need a build step or any dependencies:
 
 ```bash
-git clone https://github.com/kichoi37-byte/first-principles-coach.git
-cd first-principles-coach
+git clone https://github.com/kichoi37-byte/fathom-coach.git
+cd fathom-coach
 python3 -m http.server 8000     # then open http://localhost:8000
 ```
 
 You can also just double-click `index.html`.
 
-**Publish free with GitHub Pages:** go to the repo's **Settings → Pages**, then under **Source** choose *Deploy from a branch*, pick branch `main` and folder `/ (root)`, and save. Your coach will be live at `https://kichoi37-byte.github.io/first-principles-coach/`.
+### Use it as a Claude Skill
 
-### The optional live AI coach
+The skill in [`skill/fathom/`](skill/fathom/) teaches Claude to run the same flow as a conversation. It asks one question at a time, takes about 15 minutes, and ends with the same blueprint.
 
-Click **AI coach: off** in the top-right corner and paste an [Anthropic API key](https://platform.claude.com/settings/keys). At every step the coach then reads your answers and pushes back: it finds hidden beliefs, challenges "facts" you haven't checked, and proposes options built from your facts. Its suggestions come with one-click **Add** / **Use this** buttons.
-
-- It uses the official [Anthropic JS SDK](https://github.com/anthropics/anthropic-sdk-typescript), loaded only when needed, and calls the API straight from your browser. There's no server, and your key goes nowhere but Anthropic.
-- The key is kept in `sessionStorage`, and in `localStorage` only if you tick *Remember*.
-- The model is configurable: Claude Opus 5.5 (default), Sonnet 5.5 or Haiku 5.5.
-- Because each visitor brings their own key, a public GitHub Pages deployment costs you nothing.
-
-Your answers are saved only in your browser's `localStorage`.
+- **claude.ai or the Claude desktop app:** download [`fathom-skill.zip`](fathom-skill.zip), then go to **Settings → Capabilities → Skills → Upload skill**. Start a chat with something like *"I'm stuck on a disagreement with a colleague. Coach me through it."*
+- **Claude Code:**
+  ```bash
+  cp -r skill/fathom ~/.claude/skills/
+  ```
+  Then ask Claude Code to coach you through a problem, or type `/fathom`.
 
 ---
 
-## Install the Claude Skill
+## The live AI coach
 
-The skill lives in [`skill/first-principles-coach/`](skill/first-principles-coach/). It teaches Claude to run the same flow as a conversation: one question at a time, about 10–15 minutes, ending with the blueprint.
+Click **AI coach: off** in the top-right corner and paste an [Anthropic API key](https://platform.claude.com/settings/keys).
 
-- **claude.ai or the Claude desktop app:** download [`first-principles-coach-skill.zip`](first-principles-coach-skill.zip), then go to **Settings → Capabilities → Skills → Upload skill**. Start a chat with something like *"I'm stuck on a problem. Coach me through it from first principles."*
-- **Claude Code:** copy the folder into your skills directory:
-  ```bash
-  cp -r skill/first-principles-coach ~/.claude/skills/
-  ```
-  Then ask Claude Code to coach you through a problem, or type `/first-principles-coach`.
+- It uses the official [Anthropic JS SDK](https://github.com/anthropics/anthropic-sdk-typescript), loaded only when needed, and calls the API straight from your browser. There's no server, and your key goes to Anthropic and nowhere else.
+- Your key is kept in `sessionStorage`, or in `localStorage` only if you tick *Remember*.
+- You can choose the model: Claude Opus 5.5 (default), Sonnet 5.5 or Haiku 5.5.
+- Each visitor brings their own key, so hosting a public copy costs you nothing.
+
+## Privacy
+
+Your answers are saved only in your browser's `localStorage`. There are no accounts, no analytics and no backend.
+
+## Ethics
+
+Game theory is used here to **understand** people and find fair moves that both sides can live with. Neither the guided coach nor the AI coach will help anyone manipulate, deceive or coerce another person. Fathom is a thinking tool, not medical, legal or financial advice.
 
 ---
 
@@ -72,18 +123,29 @@ The skill lives in [`skill/first-principles-coach/`](skill/first-principles-coac
 
 ```
 index.html                 app shell
-css/styles.css             editorial paper-and-ink design, print stylesheet
-js/content.js              steps, rules, heuristics, worked example
+css/styles.css             design: Geist / Geist Mono, cool neutrals, cobalt accent, print stylesheet
+js/content.js              the three lenses, 13 steps, rules, heuristics, Priya's worked example
 js/coach.js                guided coach + live AI coach (Anthropic SDK)
 js/app.js                  screens, state, autosave, blueprint export
-skill/first-principles-coach/
+skill/fathom/
   SKILL.md                 the conversational coach
-  references/method.md     the full method, stories and five questions
-first-principles-coach-skill.zip   ready to upload to Claude
+  references/method.md     the full method: all three lenses, stories and a worked example
+fathom-skill.zip           ready to upload to Claude
+docs/                      screenshots
 ```
 
-## Credits and license
+Everything is plain HTML, CSS and JavaScript, with no build step and no dependencies.
 
-The method and stories are summarised from *How to Use First Principles Thinking to Solve Any Problem*, with background from [Farnam Street on first principles](https://fs.blog/first-principles/) and the wider literature on Socratic questioning and Chesterton's fence. Code is released under the MIT license (see `LICENSE`).
+## Contributing
 
-*A thinking tool, not professional medical, legal or financial advice.*
+Ideas, fixes and new worked examples are welcome. Open an issue or a pull request. If you add an example, keep it realistic and specific, and make sure it shows every lens it uses.
+
+## Credits
+
+- **First principles:** summarised from the guide *How to Use First Principles Thinking to Solve Any Problem*, with background from [Farnam Street](https://fs.blog/first-principles/), Socratic questioning, Chesterton's fence and Richard Feynman.
+- **Systems thinking:** Donella Meadows (*Thinking in Systems*, "Leverage Points"), Peter Senge (*The Fifth Discipline*, system archetypes) and the iceberg model.
+- **Game theory:** John Nash (equilibrium), Robert Axelrod (*The Evolution of Cooperation*), Fisher and Ury (*Getting to Yes*, BATNA), Brandenburger and Nalebuff (*Co-opetition*, PARTS), Thomas Schelling (credible commitments) and Charlie Munger on incentives.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).

@@ -1,4 +1,4 @@
-/* First Principles Coach — app shell, step screens, state and export. No build step, no dependencies. */
+/* Fathom — app shell, step screens, state and export. No build step, no dependencies. */
 (function () {
   "use strict";
   const FP = window.FP, Coach = window.Coach;
@@ -9,20 +9,31 @@
   /* ======================= State ======================= */
   const fresh = () => ({
     started: false, stage: 0, visited: 0, id: Date.now(),
-    profile: { name: "", role: "", area: "", stakes: "", stuck: "", context: "" },
+    profile: { name: "", role: "", area: "", stakes: "", stuck: "", shape: [], context: "" },
     problem: "", simple: "", goal: "",
     beliefs: [], whys: [""], whyRoot: null,
     unit: "hours / week", parts: [{ name: "", amount: "" }, { name: "", amount: "" }], current: "", minimum: "",
+    system: { pattern: "", structure: "", mindset: "", reinforcing: "", balancing: "", leverage: "" },
+    players: { list: [{ name: "", wants: "", move: "" }, { name: "", wants: "", move: "" }], repeated: "", sum: "", equilibrium: "", batna: "", change: "" },
     options: ["", "", ""], chosen: null,
     keyBelief: "", stress: {}, verdict: "",
     test: { what: "", how: "", when: "", success: "", fail: "" },
-    coach: {},
+    coach: {}, ver: 2,
   });
 
   let state = load() || fresh();
   function load() {
-    try { const s = JSON.parse(localStorage.getItem(STORE)); return s && s.profile ? Object.assign(fresh(), s) : null; }
-    catch { return null; }
+    try {
+      const s = JSON.parse(localStorage.getItem(STORE));
+      if (!s || !s.profile) return null;
+      const f = fresh();
+      if (!s.ver) { // sessions saved before the systems and players steps were added
+        const at = (i) => Math.max(0, FP.STAGES.findIndex((x) => x.key === FP.OLD_KEYS[i]));
+        s.stage = at(s.stage || 0); s.visited = at(s.visited || 0); s.ver = 2;
+      }
+      for (const k of ["profile", "system", "players", "test", "stress"]) s[k] = Object.assign({}, f[k], s[k]);
+      return Object.assign(f, s);
+    } catch { return null; }
   }
   let saveT;
   function save() { clearTimeout(saveT); saveT = setTimeout(() => localStorage.setItem(STORE, JSON.stringify(state)), 150); }
@@ -91,21 +102,21 @@
 
   function renderWelcome() {
     const saved = load();
-    const hasSaved = saved && saved.started && (saved.problem || saved.beliefs.length);
+    const hasSaved = saved && (saved.problem || saved.beliefs.length);
     app.innerHTML = `
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">A 12-minute problem-solving coach</p>
-        <h1>Stop copying.<br/><em>Start reasoning.</em></h1>
-        <p class="lede">Most people solve problems by copying how others did it, and they copy every hidden assumption along with it. This coach walks you through breaking <b>your</b> problem down to the few things you know are true, then building a better answer up from there.</p>
+        <p class="eyebrow">A 15-minute problem-solving coach</p>
+        <h1>See to the bottom<br/><em>of any problem.</em></h1>
+        <p class="lede">Most of us solve problems by copying what others did, by patching the symptom in front of us, or by forgetting that other people will react. Fathom walks you through <b>three lenses</b>: dig down to what's actually true, zoom out to what keeps the problem going, and read the other players. Then you build a plan that holds up, and test it small.</p>
         <div class="hero-cta">
           ${hasSaved ? `<button class="btn primary lg" data-action="resume">Resume “${esc(trunc(saved.problem || "your session", 38))}”</button>
           <button class="btn ghost lg" data-action="start-new">Start a new problem</button>`
           : `<button class="btn primary lg" data-action="start-new">Start with my problem</button>`}
-          <button class="btn link" data-action="demo">or walk through Mark's example →</button>
+          <button class="btn link" data-action="demo">or walk through Priya's example →</button>
         </div>
         <ul class="hero-meta">
-          <li><b>11</b> short steps</li><li><b>~12</b> minutes</li><li>Saves as you go</li><li>Optional live AI coach</li>
+          <li><b>13</b> short steps, 4 optional</li><li><b>~15</b> minutes</li><li>Saves as you go</li><li>Optional live AI coach</li>
         </ul>
       </div>
       <figure class="hero-fig" aria-label="Copying goes straight from problem to answer; reasoning dips down to the facts first.">
@@ -113,17 +124,23 @@
         <figcaption>Copying jumps straight to an answer. Reasoning goes down to the facts first.</figcaption>
       </figure>
     </section>
+    <section class="lenses">
+      <h2>Three lenses, one plan</h2>
+      <div class="lens-grid">
+        ${FP.LENSES.map((l) => `<div class="lens lens-${l.k}">${svgLens(l.k)}<span class="lens-verb">${esc(l.verb)}</span><h3>${esc(l.name)}</h3><p>${esc(l.line)}</p></div>`).join("")}
+      </div>
+    </section>
     <section class="when">
       <h2>When it's worth it</h2>
       <div class="when-grid">
-        <div><span class="num">01</span><h3>You're stuck</h3><p>The usual answers have stopped working.</p></div>
-        <div><span class="num">02</span><h3>It's big</h3><p>The decision is large and hard to undo.</p></div>
+        <div><span class="num">01</span><h3>You're stuck</h3><p>The usual answers have stopped working, or the problem keeps coming back.</p></div>
+        <div><span class="num">02</span><h3>It's big</h3><p>The decision is large, hard to undo, or other people's choices shape it.</p></div>
         <div><span class="num">03</span><h3>Nobody knows why</h3><p>Everyone does it the same way, but no one can say why.</p></div>
       </div>
       <p class="when-foot">For small everyday choices, copying is fine. There's no need to reason from the ground up about how to boil an egg.</p>
     </section>
     <section class="journey">
-      ${FP.PHASES.map((ph, i) => `<div class="j-phase"><span class="j-i">${i + 1}</span><b>${ph.label}</b><small>${FP.STAGES.filter((s) => s.phase === ph.key).map((s) => s.kicker.split("· ")[1]).join(" · ")}</small></div>`).join("")}
+      ${FP.PHASES.map((ph, i) => `<div class="j-phase"><span class="j-i">${i + 1}</span><b>${ph.label}</b><small>${FP.STAGES.filter((s) => s.phase === ph.key).map((s) => s.short).join(" · ")}</small></div>`).join("")}
     </section>`;
   }
 
@@ -153,7 +170,7 @@
     app.innerHTML = `
     <section class="stage ${st.key === "blueprint" ? "wide" : ""}" data-stage="${st.key}">
       <div class="stage-main">
-        <p class="kicker">${esc(st.kicker)}${st.optional ? ' <span class="opt">optional</span>' : ""}</p>
+        <p class="kicker">${esc(st.kicker)}${st.optional ? (st.lens !== "fp" && FP.lensesFor(state.profile).has(st.lens) ? ' <span class="rec">recommended for you</span>' : ' <span class="opt">optional</span>') : ""}</p>
         <h1 class="stage-title">${esc(st.title)}</h1>
         <div class="stage-body">${body}</div>
         ${st.key !== "blueprint" ? `<aside class="rule"><span class="rule-label">Rule</span><p>${esc(st.rule)}</p></aside>` : ""}
@@ -186,11 +203,12 @@
 
   function nextLabel() {
     const n = FP.STAGES[state.stage + 1];
-    return n ? `Next: ${n.kicker.split("· ")[1]} →` : "Finish";
+    return n ? `Next: ${n.short} →` : "Finish";
   }
   function askLabel(k) {
     return ({ you: "Get the coach's read", problem: "Sharpen my problem", goal: "Check my goal", beliefs: "Find my hidden beliefs",
-      sort: "Challenge my sorting", why: "Help me dig deeper", minimum: "Find a smaller minimum", rebuild: "Suggest three options",
+      sort: "Challenge my sorting", why: "Help me dig deeper", minimum: "Find a smaller minimum", system: "Find the loop and the lever",
+      players: "Read the game with me", rebuild: "Suggest three options",
       stress: "Stress-test it with me", test: "Tighten my test", blueprint: "Get the coach's final read" })[k] || "Ask the coach";
   }
 
@@ -199,6 +217,11 @@
     const sub = typeof it === "string" ? "" : `<small>${esc(it.sub)}</small>`;
     return `<button type="button" class="chip ${sub ? "card" : ""} ${getPath(state, path) === v ? "on" : ""}" data-chip="${path}" data-value="${esc(v)}" aria-pressed="${getPath(state, path) === v}">${esc(label)}${sub}</button>`;
   }).join("");
+
+  const multiChips = (path, items) => {
+    const cur = getPath(state, path) || [];
+    return items.map((it) => `<button type="button" class="chip ${cur.includes(it.v) ? "on" : ""}" data-multi="${path}" data-value="${esc(it.v)}" aria-pressed="${cur.includes(it.v)}">${esc(it.label)}</button>`).join("");
+  };
 
   const field = (label, path, { rows = 2, ph = "", hint = "", type = "textarea", opt = false } = {}) => `
     <label class="field">
@@ -219,6 +242,7 @@
         <div class="group"><p class="q">This problem is mostly about…</p><div class="chips">${chips("profile.area", FP.AREAS)}</div></div>
         <div class="group"><p class="q">What's at stake?</p><div class="chips cards">${chips("profile.stakes", FP.STAKES)}</div></div>
         <div class="group"><p class="q">How stuck are you?</p><div class="chips cards">${chips("profile.stuck", FP.STUCK)}</div></div>
+        <div class="group"><p class="q">What's this problem like? <i class="opt">pick any</i></p><div class="chips">${multiChips("profile.shape", FP.SHAPES)}</div></div>
         ${field("Anything else the coach should know?", "profile.context", { ph: "e.g. I have two kids, a $500 budget and a deadline in March", opt: true })}
         ${t ? `<div class="triage ${t.worth ? "go" : "warn"}"><b>${t.worth ? "Worth digging." : "Maybe just copy."}</b> ${esc(t.text.replace(/^honest take: /, ""))}</div>` : ""}`;
     },
@@ -292,7 +316,7 @@
       return `
         <p class="intro">Break the problem, or your current plan, into its parts. Give each a rough cost. Where does the weight really sit?</p>
         <div class="unit-row"><span>Measure cost in</span>
-          <select data-bind="unit">${["hours / week", "hours", "$", "$ / month", "effort (1–10)"].map((u) => `<option ${state.unit === u ? "selected" : ""}>${u}</option>`).join("")}</select>
+          <select data-bind="unit">${["hours / week", "hours", "$", "$ / month", "% of team time", "effort (1–10)"].map((u) => `<option ${state.unit === u ? "selected" : ""}>${u}</option>`).join("")}</select>
         </div>
         <div class="parts">
           ${state.parts.map((p, i) => `
@@ -309,6 +333,51 @@
           ${field("The smallest version that still does the job", "minimum", { rows: 3, ph: "e.g. the 3 numbers my manager uses: 20 minutes" })}
         </div>`;
     },
+    system() {
+      const sy = state.system;
+      return `
+        <p class="intro">Your problem is the tip of an iceberg. Look underneath it, then find the loop that keeps it going and the small change that would break it.</p>
+        <div class="iceberg">
+          <div class="ice-layer event"><span class="ice-tag">Event</span><p>${esc(state.problem || "Your problem")}</p></div>
+          ${FP.ICEBERG.map((l, i) => `
+            <label class="ice-layer d${i + 1}">
+              <span class="ice-tag">${esc(l.label)}</span>
+              <span class="ice-q">${esc(l.q)}${l.hint ? ` <small>${esc(l.hint)}</small>` : ""}</span>
+              <textarea data-bind="system.${l.k}" rows="1" placeholder="${esc(l.ph)}">${esc(sy[l.k])}</textarea>
+            </label>`).join("")}
+        </div>
+        <div class="live" data-live="blame"></div>
+        <div class="loops">
+          <label class="loop r"><span class="loop-icon" aria-hidden="true">↻</span><b>What feeds on itself?</b><small>The more ___, the more ___. A reinforcing loop.</small>
+            <textarea data-bind="system.reinforcing" rows="2" placeholder="e.g. The more we patch, the less we fix, the more breaks">${esc(sy.reinforcing)}</textarea></label>
+          <label class="loop b"><span class="loop-icon" aria-hidden="true">⇄</span><b>What pushes back?</b><small>What pulls it back to the old normal when you try to change it? A balancing loop.</small>
+            <textarea data-bind="system.balancing" rows="2" placeholder="e.g. Every time I say no, it gets escalated and overruled">${esc(sy.balancing)}</textarea></label>
+        </div>
+        ${field("The leverage point: a small change to the set-up with a big effect", "system.leverage", { rows: 2, ph: "Change a default, a rule, a schedule, what gets measured or who sees what", hint: "If it relies on willpower or trying harder, it's not a leverage point yet." })}`;
+    },
+    players() {
+      const pl = state.players;
+      return `
+        <p class="intro">List the people (or organisations) whose choices shape this. For each one, write what <b>they</b> want, from their side, and what they'll probably do when you move.</p>
+        <div class="players">
+          <div class="pl-head" aria-hidden="true"><span>Player</span><span>What they want</span><span>What they'll likely do</span><span></span></div>
+          ${pl.list.map((x, i) => `
+            <div class="pl-row">
+              <input type="text" data-bind="players.list.${i}.name" value="${esc(x.name)}" placeholder="${["e.g. My manager", "e.g. A colleague who disagrees", "e.g. The client", "Someone not in the room"][i % 4]}" aria-label="Player" />
+              <textarea data-bind="players.list.${i}.wants" rows="1" placeholder="What they're rewarded for" aria-label="What they want">${esc(x.wants)}</textarea>
+              <textarea data-bind="players.list.${i}.move" rows="1" placeholder="If I go ahead, they'll…" aria-label="Likely move">${esc(x.move)}</textarea>
+              <button class="x" data-action="del-player" data-i="${i}" aria-label="Remove player">×</button>
+            </div>`).join("")}
+          ${pl.list.length < 6 ? `<button class="btn ghost small" data-action="add-player">+ Add player</button>` : ""}
+        </div>
+        <div class="two">
+          <div class="group"><p class="q">Will you deal with them again?</p><div class="chips cards">${chips("players.repeated", [{ v: "once", label: "Just this once", sub: "A one-off deal" }, { v: "repeated", label: "Again and again", sub: "Reputation matters" }])}</div></div>
+          <div class="group"><p class="q">Is it a fixed pie?</p><div class="chips cards">${chips("players.sum", [{ v: "fixed", label: "Fixed pie", sub: "My gain is their loss" }, { v: "grow", label: "Can grow", sub: "We can both win" }])}</div></div>
+        </div>
+        ${field("If everyone keeps doing what's best for them, where does this end up?", "players.equilibrium", { rows: 2, ph: "If the answer is “right where I am”, that's why it's stuck", hint: "This is the equilibrium: the point where nobody gains by changing their move alone." })}
+        ${field("Your walk-away option if they say no", "players.batna", { rows: 2, ph: "Your best alternative. The better it is, the less you need their yes.", opt: true })}
+        ${field("How could you change the game?", "players.change", { rows: 2, ph: "Change what people are rewarded for, the rules, who's involved, or how it's seen", hint: "Fair and honest moves only. The goal is a deal both sides can live with." })}`;
+    },
     rebuild() {
       const facts = state.beliefs.filter((b) => b.kind === "fact");
       const root = state.whyRoot != null ? state.whys[state.whyRoot] : "";
@@ -319,6 +388,8 @@
             ${state.goal ? `<div class="block goal"><small>Real goal</small>${esc(state.goal)}</div>` : ""}
             ${root ? `<div class="block root"><small>Root cause</small>${esc(root)}</div>` : ""}
             ${state.minimum ? `<div class="block"><small>Minimum</small>${esc(state.minimum)}</div>` : ""}
+            ${state.system.leverage ? `<div class="block lever"><small>Leverage point</small>${esc(state.system.leverage)}</div>` : ""}
+            ${state.players.change ? `<div class="block game"><small>Change the game</small>${esc(state.players.change)}</div>` : ""}
             ${facts.length ? facts.map((f) => `<div class="block fact">${esc(f.text)}</div>`).join("") : `<p class="empty-note">No checked facts yet. That's OK, but say so. It means your first move is to go and check something.</p>`}
             <p class="blocks-note">Assumptions are left out on purpose.</p>
           </div>
@@ -327,7 +398,7 @@
             ${[0, 1, 2].map((i) => `
               <div class="option ${state.chosen === i ? "chosen" : ""}">
                 <span class="opt-n">${i + 1}</span>
-                <textarea data-bind="options.${i}" rows="2" placeholder="${["What could you do differently?", "How else could you get the same result?", "What if you skipped the step everyone assumes is needed?"][i]}">${esc(state.options[i])}</textarea>
+                <textarea data-bind="options.${i}" rows="2" placeholder="${["What could you do differently?", "What if you skipped the step everyone assumes is needed?", state.system.leverage || state.players.change ? "What if you pulled the leverage point, or changed the game for the others?" : "How else could you get the same result?"][i]}">${esc(state.options[i])}</textarea>
                 <button class="star ${state.chosen === i ? "on" : ""}" data-action="choose" data-i="${i}" aria-label="Choose as favourite" title="Choose as favourite">★</button>
               </div>`).join("")}
           </div>
@@ -344,6 +415,15 @@
           ${FP.FIVE_Q.map((q, i) => `
             <label class="q-card">
               <span class="q-n">${i + 1}</span>
+              <span class="q-text"><b>${esc(q.q)}</b><small>${esc(q.hint)}</small></span>
+              <textarea data-bind="stress.${q.k}" rows="2">${esc(state.stress[q.k] || "")}</textarea>
+            </label>`).join("")}
+        </div>
+        <p class="sub-h">The ripple check</p>
+        <div class="fiveq ripple">
+          ${FP.RIPPLE_Q.map((q) => `
+            <label class="q-card">
+              <span class="q-n">${q.k === "then" ? "↻" : "⇄"}</span>
               <span class="q-text"><b>${esc(q.q)}</b><small>${esc(q.hint)}</small></span>
               <textarea data-bind="stress.${q.k}" rows="2">${esc(state.stress[q.k] || "")}</textarea>
             </label>`).join("")}
@@ -404,6 +484,9 @@
       if (el) el.innerHTML = !state.goal ? "" : h.length
         ? `<span class="warn">This might be a drill, not the hole: ${h.map((x) => `<code>${esc(x)}</code>`).join(" ")}. What would that thing give you?</span>`
         : `<span class="ok">No solution baked in. That leaves more ways to get there.</span>`;
+    }
+    if (stageKey === "system") {
+      const el = L("blame"); if (el) { const h = FP.findTerms(state.system.structure, FP.BLAME); el.innerHTML = h.length ? `<span class="warn">That sounds like a person, not a set-up: ${h.map((x) => `<code>${esc(x)}</code>`).join(" ")}. What makes that behaviour the easy option?</span>` : ""; }
     }
     if (stageKey === "minimum") {
       const parts = state.parts.filter((p) => p.name && +p.amount > 0);
@@ -495,6 +578,8 @@
       if (k === "beliefs") { addBelief(text); toast("Added to your beliefs"); return; }
       else if (k === "goal") state.goal = text;
       else if (k === "why") { const i = state.whys.findIndex((w) => !w.trim()); if (i >= 0) state.whys[i] = text; else state.whys.push(text); }
+      else if (k === "system") state.system.leverage = text;
+      else if (k === "players") state.players.change = state.players.change ? `${state.players.change.replace(/\s+$/, "")}\n${text}` : text;
       else if (k === "rebuild") { const i = state.options.findIndex((o) => !o.trim()); state.options[i >= 0 ? i : 2] = text; }
       else { copy(text); return; }
     } else {
@@ -525,6 +610,12 @@
       setPath(state, p, getPath(state, p) === v ? "" : v);
       save(); renderStage(); return;
     }
+    const mc = e.target.closest("[data-multi]");
+    if (mc && app.contains(mc)) {
+      const p = mc.dataset.multi, v = mc.dataset.value, cur = (getPath(state, p) || []).slice();
+      const i = cur.indexOf(v); i >= 0 ? cur.splice(i, 1) : cur.push(v);
+      setPath(state, p, cur); save(); renderStage(); return;
+    }
     const a = e.target.closest("[data-action]");
     if (!a) return;
     const act = a.dataset.action, d = a.dataset;
@@ -541,7 +632,7 @@
         state = Object.assign(fresh(), D, { started: true, stage: 0, visited: FP.STAGES.length - 1 });
         state.beliefs = D.beliefs.map((b) => ({ id: uid(), ...b }));
         const dt = new Date(Date.now() + 14 * 864e5); state.test.when = dt.toISOString().slice(0, 10);
-        save(); render(); toast("Loaded Mark's example. Click through it, or start your own from Home.");
+        save(); render(); toast("Loaded Priya's example. Click through it, or start your own from Home.");
         break;
       }
       case "back": state.stage === 0 ? (state.started = false, save(), render()) : go(state.stage - 1); break;
@@ -563,6 +654,8 @@
       }
       case "root": state.whyRoot = state.whyRoot === +d.i ? null : +d.i; save(); renderStage(); break;
       case "add-why": state.whys.push(""); save(); renderStage(); { const ts = app.querySelectorAll(".ladder textarea"); ts[ts.length - 1].focus(); } break;
+      case "add-player": state.players.list.push({ name: "", wants: "", move: "" }); save(); renderStage(); break;
+      case "del-player": state.players.list.splice(+d.i, 1); if (!state.players.list.length) state.players.list.push({ name: "", wants: "", move: "" }); save(); renderStage(); break;
       case "add-part": state.parts.push({ name: "", amount: "" }); save(); renderStage(); break;
       case "del-part": state.parts.splice(+d.i, 1); if (!state.parts.length) state.parts.push({ name: "", amount: "" }); save(); renderStage(); break;
       case "choose": state.chosen = state.chosen === +d.i ? null : +d.i; save(); renderStage(); break;
@@ -571,7 +664,7 @@
       case "download": {
         const blob = new Blob([blueprintMd()], { type: "text/markdown" });
         const url = URL.createObjectURL(blob), link = document.createElement("a");
-        link.href = url; link.download = "first-principles-blueprint.md"; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+        link.href = url; link.download = "fathom-blueprint.md"; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
         break;
       }
       case "print": window.print(); break;
@@ -614,7 +707,7 @@
     const ul = (arr, f = (x) => esc(x.text)) => arr.length ? `<ul>${arr.map((x) => `<li>${f(x)}</li>`).join("")}</ul>` : "";
     return `
       <header class="doc-head">
-        <p class="doc-kicker">First-principles blueprint${d.name ? ` · ${esc(d.name)}` : ""} · ${esc(d.date)}</p>
+        <p class="doc-kicker">Fathom blueprint${d.name ? ` · ${esc(d.name)}` : ""} · ${esc(d.date)}</p>
         <h2>${esc(s.problem || "Untitled problem")}</h2>
         ${s.simple ? `<p class="doc-simple">In plain words: ${esc(s.simple)}</p>` : ""}
       </header>
@@ -625,29 +718,67 @@
       </div>
       ${sec("Root cause", d.whys.length ? `<ol class="whys">${d.whys.map((w, i) => `<li class="${s.whyRoot === i ? "root" : ""}">${esc(w)}</li>`).join("")}</ol>` : "")}
       ${sec("Now vs. minimum", s.current || s.minimum ? `<div class="vs"><div><small>Now</small>${esc(s.current || "-")}</div><div><small>Minimum</small>${esc(s.minimum || "-")}</div></div>` : "")}
+      ${sec("The system around it", sysHtml())}
+      ${sec("The players", playersHtml())}
       ${sec("Options rebuilt from facts", d.options.length ? `<ol class="opts">${d.options.map((x) => `<li class="${s.chosen === x.i ? "fav" : ""}">${esc(x.o)}${s.chosen === x.i ? ' <span class="tag gold">first to try</span>' : ""}</li>`).join("")}</ol>` : "")}
-      ${sec("The belief everything rests on", s.keyBelief ? `<p class="big">${esc(s.keyBelief)}</p>${FP.FIVE_Q.filter((q) => s.stress[q.k]).map((q) => `<p class="qa"><b>${esc(q.q)}</b> ${esc(s.stress[q.k])}</p>`).join("")}${s.verdict ? `<p class="verdict ${s.verdict}">${s.verdict === "fact" ? "Verdict: it holds up." : "Verdict: an assumption to test."}</p>` : ""}` : "")}
+      ${sec("The belief everything rests on", s.keyBelief ? `<p class="big">${esc(s.keyBelief)}</p>${FP.FIVE_Q.filter((q) => s.stress[q.k]).map((q) => `<p class="qa"><b>${esc(q.q)}</b> ${esc(s.stress[q.k])}</p>`).join("")}${FP.RIPPLE_Q.filter((q) => s.stress[q.k]).map((q) => `<p class="qa ripple"><b>${esc(q.q)}</b> ${esc(s.stress[q.k])}</p>`).join("")}${s.verdict ? `<p class="verdict ${s.verdict}">${s.verdict === "fact" ? "Verdict: it holds up." : "Verdict: an assumption to test."}</p>` : ""}` : "")}
       ${sec("My small test", s.test.how ? `<div class="test-box"><p>${esc(s.test.how)}</p><dl>${s.test.when ? `<dt>By</dt><dd>${esc(new Date(s.test.when + "T12:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }))}</dd>` : ""}${s.test.success ? `<dt>Works if</dt><dd>${esc(s.test.success)}</dd>` : ""}${s.test.fail ? `<dt>If not</dt><dd>${esc(s.test.fail)}</dd>` : ""}</dl></div>` : "", "test")}
-      <footer class="doc-foot">Copy for small, everyday decisions. Save first principles for when you're stuck or a lot is at stake. When someone says “that's just how it's done”, ask who first decided it, and why.</footer>`;
+      <footer class="doc-foot">Dig down to what's true. Zoom out to what keeps it going. Read the other players before you move. And when someone says “that's just how it's done”, ask who first decided it, and why.</footer>`;
+  }
+  function sysHtml() {
+    const sy = state.system;
+    if (!Object.values(sy).some(Boolean)) return "";
+    const layers = FP.ICEBERG.filter((l) => sy[l.k]).map((l) => `<div><small>${esc(l.label)}</small>${esc(sy[l.k])}</div>`).join("");
+    return `${layers ? `<div class="ice-doc">${layers}</div>` : ""}
+      ${sy.reinforcing ? `<p class="qa"><b>Feeds on itself:</b> ${esc(sy.reinforcing)}</p>` : ""}
+      ${sy.balancing ? `<p class="qa"><b>Pushes back:</b> ${esc(sy.balancing)}</p>` : ""}
+      ${sy.leverage ? `<p class="lever-doc"><span class="tag lever">leverage point</span> ${esc(sy.leverage)}</p>` : ""}`;
+  }
+  function playersHtml() {
+    const pl = state.players, who = pl.list.filter((x) => x.name);
+    if (!who.length && !pl.equilibrium && !pl.change && !pl.batna) return "";
+    const game = [pl.repeated && (pl.repeated === "repeated" ? "Repeated game" : "One-off game"), pl.sum && (pl.sum === "grow" ? "the pie can grow" : "a fixed pie")].filter(Boolean).join(", ");
+    return `${who.length ? `<table class="pl-doc"><thead><tr><th>Player</th><th>Wants</th><th>Likely move</th></tr></thead><tbody>${who.map((x) => `<tr><td>${esc(x.name)}</td><td>${esc(x.wants)}</td><td>${esc(x.move)}</td></tr>`).join("")}</tbody></table>` : ""}
+      ${game ? `<p class="qa"><b>The game:</b> ${esc(game)}.</p>` : ""}
+      ${pl.equilibrium ? `<p class="qa"><b>Where it settles:</b> ${esc(pl.equilibrium)}</p>` : ""}
+      ${pl.batna ? `<p class="qa"><b>Walk-away option:</b> ${esc(pl.batna)}</p>` : ""}
+      ${pl.change ? `<p class="lever-doc"><span class="tag game">change the game</span> ${esc(pl.change)}</p>` : ""}`;
   }
   function blueprintMd() {
     const s = state, d = blueprintData(), L = [];
-    L.push(`# First-principles blueprint${d.name ? ` (${d.name})` : ""}`, `_${d.date}_`, "", `## The problem`, s.problem || "-");
+    L.push(`# Fathom blueprint${d.name ? ` (${d.name})` : ""}`, `_${d.date}_`, "", `## The problem`, s.problem || "-");
     if (s.simple) L.push("", `In plain words: ${s.simple}`);
     if (s.goal) L.push("", "## What I really want", s.goal);
     L.push("", "## Facts I've checked", ...(d.facts.length ? d.facts.map((x) => `- ${x.text}`) : ["- (none yet)"]));
     if (d.assumptions.length || d.inherited.length) L.push("", "## Assumptions I caught", ...[...d.assumptions, ...d.inherited].map((x) => `- ~~${x.text}~~${x.kind === "inherited" ? " _(inherited)_" : ""}${x.why ? ` (${x.why})` : ""}`));
     if (d.whys.length) L.push("", "## Asking why", ...d.whys.map((w, i) => `${i + 1}. ${w}${s.whyRoot === i ? " **← root cause**" : ""}`));
     if (s.current || s.minimum) L.push("", "## Now vs. minimum", `- Now: ${s.current || "-"}`, `- Minimum: ${s.minimum || "-"}`);
+    const sy = s.system;
+    if (Object.values(sy).some(Boolean)) {
+      L.push("", "## The system around it");
+      FP.ICEBERG.forEach((l) => sy[l.k] && L.push(`- **${l.label}:** ${sy[l.k]}`));
+      if (sy.reinforcing) L.push(`- **Feeds on itself:** ${sy.reinforcing}`);
+      if (sy.balancing) L.push(`- **Pushes back:** ${sy.balancing}`);
+      if (sy.leverage) L.push(`- **Leverage point:** ${sy.leverage}`);
+    }
+    const pl = s.players, who = pl.list.filter((x) => x.name);
+    if (who.length || pl.equilibrium || pl.change || pl.batna) {
+      L.push("", "## The players");
+      if (who.length) L.push("| Player | Wants | Likely move |", "|---|---|---|", ...who.map((x) => `| ${[x.name, x.wants, x.move].map((v) => String(v || "").replace(/\|/g, "/")).join(" | ")} |`));
+      if (pl.repeated || pl.sum) L.push("", `- **The game:** ${[pl.repeated && (pl.repeated === "repeated" ? "repeated" : "one-off"), pl.sum && (pl.sum === "grow" ? "the pie can grow" : "fixed pie")].filter(Boolean).join(", ")}`);
+      if (pl.equilibrium) L.push(`- **Where it settles:** ${pl.equilibrium}`);
+      if (pl.batna) L.push(`- **Walk-away option:** ${pl.batna}`);
+      if (pl.change) L.push(`- **Change the game:** ${pl.change}`);
+    }
     if (d.options.length) L.push("", "## Options rebuilt from facts", ...d.options.map((x, n) => `${n + 1}. ${x.o}${s.chosen === x.i ? " ★ first to try" : ""}`));
     if (s.keyBelief) {
       L.push("", "## The belief everything rests on", s.keyBelief);
-      FP.FIVE_Q.forEach((q) => s.stress[q.k] && L.push(`- **${q.q}** ${s.stress[q.k]}`));
+      FP.FIVE_Q.concat(FP.RIPPLE_Q).forEach((q) => s.stress[q.k] && L.push(`- **${q.q}** ${s.stress[q.k]}`));
       if (s.verdict) L.push(`- **Verdict:** ${s.verdict === "fact" ? "it holds up" : "an assumption to test"}`);
     }
     if (s.test.how) L.push("", "## My small test", s.test.how, ...(s.test.when ? [`- By: ${s.test.when}`] : []), ...(s.test.success ? [`- Works if: ${s.test.success}`] : []), ...(s.test.fail ? [`- If not: ${s.test.fail}`] : []));
     if (s.coach.blueprint) L.push("", "## Coach's read", s.coach.blueprint);
-    L.push("", "---", "_Made with First Principles Coach_");
+    L.push("", "---", "_Made with Fathom_");
     return L.join("\n");
   }
 
@@ -663,6 +794,14 @@
       <path d="M309 64 L316 52 L322 66" class="f-curve"/>
       <text x="180" y="155" class="f-t s accent" text-anchor="middle">Reasoning</text>
     </svg>`;
+  }
+  function svgLens(k) {
+    const g = {
+      fp: `<rect x="14" y="40" width="52" height="9" rx="2" class="f-fill"/><rect x="22" y="27" width="36" height="9" rx="2" class="f-fill o"/><rect x="30" y="14" width="20" height="9" rx="2" class="f-fill o2"/>`,
+      systems: `<path d="M40 14 a20 20 0 1 1 -19 26" class="f-loop"/><path d="M16 34 l5 7 l6 -6" class="f-loop"/><circle cx="40" cy="34" r="4" class="f-dot"/>`,
+      players: `<circle cx="22" cy="32" r="9" class="f-fill"/><circle cx="58" cy="32" r="9" class="f-fill"/><path d="M33 27 L47 27 M47 37 L33 37" class="f-line"/><path d="M43 23 l4 4 l-4 4 M37 33 l-4 4 l4 4" class="f-loop thin"/>`,
+    }[k];
+    return `<svg viewBox="0 0 80 56" class="lens-fig" aria-hidden="true">${g}</svg>`;
   }
   function svgDrill() {
     return `<svg viewBox="0 0 300 120" class="fig small" role="img" aria-label="A drill, a hook and a neighbour all lead to the hole">
