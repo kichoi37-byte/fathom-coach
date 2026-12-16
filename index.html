@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>First Principles Coach</title>
+  <meta name="description" content="An interactive coach that helps you break any problem down to the facts and rebuild a better answer — in about 12 minutes." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231f3a68'/><rect x='6' y='20' width='20' height='5' rx='1.5' fill='%23dfe5ef'/><rect x='9' y='13' width='14' height='5' rx='1.5' fill='%23dfe5ef' opacity='.75'/><rect x='12' y='6' width='8' height='5' rx='1.5' fill='%23dfe5ef' opacity='.5'/></svg>" />
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" data-action="home" aria-label="First Principles Coach home">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-name">First Principles <em>Coach</em></span>
+    </button>
+    <div class="topbar-actions">
+      <button class="pill" data-action="settings" id="aiPill" title="AI coach settings">
+        <span class="dot" aria-hidden="true"></span><span id="aiPillLabel">AI coach: off</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="rail" id="rail" aria-label="Progress" hidden></nav>
+
+  <main id="app" class="app" tabindex="-1"></main>
+
+  <footer class="foot">
+    <span>Based on <em>How to Use First Principles Thinking to Solve Any Problem</em>. Your answers stay in this browser.</span>
+    <span class="foot-note">A thinking tool, not professional medical, legal or financial advice.</span>
+  </footer>
+
+  <dialog id="settings" class="modal">
+    <form method="dialog" class="modal-body" id="settingsForm">
+      <h2>Live AI coach <span class="opt">optional</span></h2>
+      <p>The guided coach works with no setup. For a live coach that reads your answers and pushes back like a sharp mentor, add an Anthropic API key.</p>
+      <label class="field">
+        <span>Anthropic API key</span>
+        <input type="password" id="apiKey" placeholder="sk-ant-..." autocomplete="off" spellcheck="false" />
+      </label>
+      <label class="field">
+        <span>Model</span>
+        <select id="model">
+          <option value="claude-opus-5-5">Claude Opus 5.5 · most thoughtful</option>
+          <option value="claude-sonnet-5-5">Claude Sonnet 5.5 · faster, cheaper</option>
+          <option value="claude-haiku-5-5">Claude Haiku 5.5 · fastest</option>
+        </select>
+      </label>
+      <label class="check">
+        <input type="checkbox" id="rememberKey" />
+        <span>Remember the key on this device. If unchecked, it is cleared when you close the tab.</span>
+      </label>
+      <p class="fine">Your key goes only from this browser to Anthropic's API. It is never sent anywhere else. Get a key at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="clearKey">Remove key</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost" id="cancelSettings">Cancel</button>
+        <button type="submit" class="btn primary" id="saveSettings">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/content.js"></script>
+  <script src="js/coach.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
