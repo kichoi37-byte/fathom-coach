@@ -205,6 +205,7 @@ First principles strips away copied assumptions and finds what is true. Systems 
 
   /* ======================= Guided coach (offline) ======================= */
 
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   const list = (arr) => arr.map((x) => `“${x}”`).join(", ");
 
   function guided(stageKey, s) {
@@ -353,7 +354,7 @@ First principles strips away copied assumptions and finds what is true. Systems 
       case "blueprint": {
         const b = s.beliefs || [];
         const a = b.filter((x) => x.kind && x.kind !== "fact").length;
-        out.push(`${who}you surfaced **${a} assumption${a === 1 ? "" : "s"}**, found ${b.filter((x) => x.kind === "fact").length} checked facts, and built ${(s.options || []).filter(Boolean).length} options from them.`);
+        out.push(`${who}you surfaced **${a} assumption${a === 1 ? "" : "s"}**, found ${plural(b.filter((x) => x.kind === "fact").length, "checked fact")}, and built ${plural((s.options || []).filter(Boolean).length, "option")} from them.`);
         const sy = s.system || {}, pl = s.players || {};
         if (sy.leverage) out.push(`Your leverage point: **${sy.leverage}**`);
         if ((pl.list || []).filter((x) => x.name).length) out.push(`You mapped ${(pl.list || []).filter((x) => x.name).length} players. Before you act, re-read their side once more.`);

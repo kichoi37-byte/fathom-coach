@@ -8,7 +8,7 @@
 
   /* ======================= State ======================= */
   const fresh = () => ({
-    started: false, stage: 0, visited: 0, id: Date.now(),
+    started: false, demo: false, stage: 0, visited: 0, id: Date.now(),
     profile: { name: "", role: "", area: "", stakes: "", stuck: "", shape: [], context: "" },
     problem: "", simple: "", goal: "",
     beliefs: [], whys: [""], whyRoot: null,
@@ -21,10 +21,11 @@
     coach: {}, ver: 2,
   });
 
+  const MINE = STORE + ".mine"; // the user's own session, parked while they look at Priya's example
   let state = load() || fresh();
-  function load() {
+  function load(key = STORE) {
     try {
-      const s = JSON.parse(localStorage.getItem(STORE));
+      const s = JSON.parse(localStorage.getItem(key));
       if (!s || !s.profile) return null;
       const f = fresh();
       if (!s.ver) { // sessions saved before the systems and players steps were added
@@ -36,7 +37,17 @@
     } catch { return null; }
   }
   let saveT;
-  function save() { clearTimeout(saveT); saveT = setTimeout(() => localStorage.setItem(STORE, JSON.stringify(state)), 150); }
+  function writeNow() {
+    clearTimeout(saveT); saveT = null;
+    try { localStorage.setItem(STORE, JSON.stringify(state)); } catch { return; }
+    const f = $("#savedFlag");
+    if (f) { f.classList.add("show"); clearTimeout(writeNow.t); writeNow.t = setTimeout(() => f.classList.remove("show"), 1400); }
+  }
+  function save() { clearTimeout(saveT); saveT = setTimeout(writeNow, 150); }
+  // Never lose the last keystrokes when the tab closes
+  window.addEventListener("pagehide", () => { if (saveT) writeNow(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && saveT) writeNow(); });
+  const hasContent = (s) => !!(s && (s.problem || (s.beliefs && s.beliefs.length)));
 
   function getPath(obj, path) { return path.split(".").reduce((o, k) => (o == null ? o : o[k]), obj); }
   function setPath(obj, path, val) {
@@ -92,31 +103,45 @@
   }
 
   /* ======================= Top-level render ======================= */
-  function render() {
+  function render(enter = false) {
     updatePill();
     if (!state.started) { renderWelcome(); $("#rail").hidden = true; return; }
     $("#rail").hidden = false;
     renderRail();
-    renderStage();
+    renderStage(enter);
   }
 
   function renderWelcome() {
     const saved = load();
-    const hasSaved = saved && (saved.problem || saved.beliefs.length);
+    const mine = saved && saved.demo ? load(MINE) : saved;
+    const hasSaved = hasContent(mine);
+    const pct = hasSaved ? Math.round((mine.stage / (FP.STAGES.length - 1)) * 100) : 0;
     app.innerHTML = `
-    <section class="hero">
+    <section class="hero enter">
       <div class="hero-copy">
         <p class="eyebrow">A 15-minute problem-solving coach</p>
         <h1>See to the bottom<br/><em>of any problem.</em></h1>
-        <p class="lede">Most of us solve problems by copying what others did, by patching the symptom in front of us, or by forgetting that other people will react. Fathom walks you through <b>three lenses</b>: dig down to what's actually true, zoom out to what keeps the problem going, and read the other players. Then you build a plan that holds up, and test it small.</p>
-        <div class="hero-cta">
-          ${hasSaved ? `<button class="btn primary lg" data-action="resume">Resume “${esc(trunc(saved.problem || "your session", 38))}”</button>
-          <button class="btn ghost lg" data-action="start-new">Start a new problem</button>`
-          : `<button class="btn primary lg" data-action="start-new">Start with my problem</button>`}
-          <button class="btn link" data-action="demo">or walk through Priya's example →</button>
+        <p class="lede">Stuck on something that matters? Fathom walks you through it one short question at a time: <b>dig down</b> to what's actually true, <b>zoom out</b> to what keeps it going, and <b>read the other players</b>. You finish with a one-page plan and a small test you can run this week.</p>
+        ${hasSaved ? `
+        <div class="resume-card">
+          <div class="resume-info">
+            <small>Pick up where you left off</small>
+            <b>${esc(trunc(mine.problem || "Your problem", 70))}</b>
+            <span class="resume-bar" aria-hidden="true"><span style="width:${Math.max(4, pct)}%"></span></span>
+            <span class="resume-step">Step ${mine.stage + 1} of ${FP.STAGES.length} · ${esc(FP.STAGES[mine.stage].short)}</span>
+          </div>
+          <button class="btn primary lg" data-action="${saved.demo ? "exit-demo" : "resume"}">Continue →</button>
         </div>
+        <div class="hero-cta">
+          <button class="btn ghost" data-action="start-new">Start a new problem</button>
+          <button class="btn link" data-action="${saved.demo ? "resume" : "demo"}">${saved.demo ? "or keep exploring Priya's example →" : "or see Priya's worked example →"}</button>
+        </div>`
+        : `<div class="hero-cta">
+          <button class="btn primary lg" data-action="${saved && saved.demo ? "exit-demo" : "start-new"}">Start with my problem →</button>
+          <button class="btn link" data-action="${saved && saved.demo ? "resume" : "demo"}">or see a worked example first</button>
+        </div>`}
         <ul class="hero-meta">
-          <li><b>13</b> short steps, 4 optional</li><li><b>~15</b> minutes</li><li>Saves as you go</li><li>Optional live AI coach</li>
+          <li><b>~15</b> minutes</li><li>No sign-up</li><li>Saves as you go</li><li>Private: stays in your browser</li>
         </ul>
       </div>
       <figure class="hero-fig" aria-label="Copying goes straight from problem to answer; reasoning dips down to the facts first.">
@@ -149,37 +174,74 @@
     const rail = $("#rail");
     const b = state.beliefs || [];
     const found = b.filter((x) => x.kind === "assumption" || x.kind === "inherited").length;
+    const st = FP.STAGES[state.stage];
+    const left = minutesLeft();
     rail.innerHTML = `
       <div class="rail-inner">
+        <div class="rail-where" aria-live="polite">
+          <b>Step ${state.stage + 1}<span> of ${FP.STAGES.length}</span></b>
+          <small>${left ? `~${left} min left` : "Last step"}</small>
+        </div>
+        <div class="rail-phases">
         ${FP.PHASES.map((ph) => `
-          <div class="rail-phase ${FP.STAGES[state.stage].phase === ph.key ? "active" : ""}">
+          <div class="rail-phase ${st.phase === ph.key ? "active" : ""}">
             <span class="rail-label">${ph.label}</span>
             <div class="rail-steps">
-              ${FP.STAGES.map((s, i) => s.phase !== ph.key ? "" : `<button class="rail-step ${i === state.stage ? "current" : ""} ${i < state.stage || i <= state.visited ? "done" : ""}" data-action="goto" data-i="${i}" ${i > state.visited ? "disabled" : ""} title="${esc(s.kicker)}" aria-label="${esc(s.kicker)}"></button>`).join("")}
+              ${FP.STAGES.map((s, i) => s.phase !== ph.key ? "" : `<button class="rail-step ${i === state.stage ? "current" : ""} ${i <= state.visited ? "done" : ""}" data-action="goto" data-i="${i}" ${i > state.visited ? "disabled" : ""} title="${esc(s.kicker)}" aria-label="${esc(s.kicker)}" ${i === state.stage ? 'aria-current="step"' : ""}><span></span></button>`).join("")}
             </div>
           </div>`).join("")}
+        </div>
         <div class="rail-score" title="Assumptions you've uncovered so far"><b>${found}</b> assumption${found === 1 ? "" : "s"} uncovered</div>
+        <span class="saved-flag" id="savedFlag" aria-hidden="true">✓ Saved</span>
       </div>
       <div class="rail-bar"><span style="width:${(state.stage / (FP.STAGES.length - 1)) * 100}%"></span></div>`;
   }
 
   /* ======================= Stage screens ======================= */
-  function renderStage() {
+  // Which optional steps does this person's problem call for?
+  const recommended = (s) => !s.optional || (s.lens !== "fp" && FP.lensesFor(state.profile).has(s.lens));
+  function minutesLeft() {
+    const rest = FP.STAGES.slice(state.stage, -1).filter(recommended).length;
+    return rest ? Math.max(1, Math.round(rest * 1.3)) : 0;
+  }
+
+  // Remember what had focus so a re-render (chip click, add, delete) doesn't throw keyboard users back to the top
+  function focusSelector(el) {
+    if (!el || el === app || !app.contains(el)) return null;
+    const q = (v) => CSS.escape(String(v));
+    if (el.dataset.bind) return `[data-bind="${q(el.dataset.bind)}"]`;
+    if (el.id) return `#${q(el.id)}`;
+    const d = el.dataset;
+    if (d.chip) return `[data-chip="${q(d.chip)}"][data-value="${q(d.value)}"]`;
+    if (d.multi) return `[data-multi="${q(d.multi)}"][data-value="${q(d.value)}"]`;
+    if (d.action) { let s = `[data-action="${q(d.action)}"]`; for (const k of ["id", "i", "kind"]) if (d[k] != null) s += `[data-${k}="${q(d[k])}"]`; return s; }
+    return null;
+  }
+
+  let moreOpen = null, newBeliefId = null;
+  function renderStage(enter = false) {
     const st = FP.STAGES[state.stage];
     const isLast = state.stage === FP.STAGES.length - 1;
-    const body = SCREENS[st.key]();
+    const sel = enter ? null : focusSelector(document.activeElement);
+    const caret = sel && document.activeElement.selectionStart != null ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
+    const hadTriage = !!app.querySelector(".triage");
+    const body = SCREENS[st.key]({ hadTriage, enter });
+    const phase = FP.PHASES.find((p) => p.key === st.phase);
+    const rec = st.optional && recommended(st);
     app.innerHTML = `
-    <section class="stage ${st.key === "blueprint" ? "wide" : ""}" data-stage="${st.key}">
+    <section class="stage ${enter ? "enter" : ""} ${st.key === "blueprint" ? "wide" : ""}" data-stage="${st.key}">
       <div class="stage-main">
-        <p class="kicker">${esc(st.kicker)}${st.optional ? (st.lens !== "fp" && FP.lensesFor(state.profile).has(st.lens) ? ' <span class="rec">recommended for you</span>' : ' <span class="opt">optional</span>') : ""}</p>
+        ${state.demo ? `<div class="demo-bar"><span><b>You're looking at Priya's example.</b> Click through any step, or start on your own problem.</span><button class="btn small primary" data-action="exit-demo">Start my own →</button></div>` : ""}
+        <p class="kicker">${esc(phase.label)} · Step ${state.stage + 1} of ${FP.STAGES.length}${st.optional ? (rec ? ' <span class="rec">recommended for you</span>' : ' <span class="opt">optional</span>') : ""}</p>
         <h1 class="stage-title">${esc(st.title)}</h1>
+        ${st.optional && !rec ? `<div class="skip-note"><span>Your answers in step 1 suggest this step may not be needed for this problem. Do it if it's useful.</span><button class="btn small ghost" data-action="next">Skip this step →</button></div>` : ""}
         <div class="stage-body">${body}</div>
-        ${st.key !== "blueprint" ? `<aside class="rule"><span class="rule-label">Rule</span><p>${esc(st.rule)}</p></aside>` : ""}
+        ${st.key !== "blueprint" ? `<aside class="rule"><span class="rule-label">Rule of thumb</span><p>${esc(st.rule)}</p></aside>` : ""}
         <nav class="stage-nav">
           <button class="btn ghost" data-action="back">${state.stage === 0 ? "← Home" : "← Back"}</button>
           <span class="spacer"></span>
-          ${st.optional ? `<button class="btn link" data-action="next">Skip</button>` : ""}
-          ${isLast ? "" : `<button class="btn primary" data-action="next">${nextLabel()}</button>`}
+          ${st.optional && !isLast ? `<button class="btn link" data-action="next">Skip</button>` : ""}
+          ${isLast ? "" : `<button class="btn primary" data-action="next">${nextLabel()} <kbd class="kbd-hint" aria-hidden="true">${/Mac|iP/.test(navigator.platform) ? "⌘" : "Ctrl"}↵</kbd></button>`}
         </nav>
       </div>
       <aside class="coach" aria-label="Coach">
@@ -200,6 +262,25 @@
       </aside>
     </section>`;
     afterRender(st.key);
+    if (sel) {
+      const el = app.querySelector(sel);
+      if (el) { el.focus({ preventScroll: true }); if (caret && el.setSelectionRange) try { el.setSelectionRange(caret[0], caret[1]); } catch {} }
+    }
+    if (enter && st.key === "blueprint") celebrate();
+    newBeliefId = null;
+  }
+
+  function celebrate() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const box = document.createElement("div"); box.className = "confetti"; box.setAttribute("aria-hidden", "true");
+    const colors = ["#2b4bf2", "#7b5cff", "#0e8a5f", "#e0a100", "#d9363e"];
+    for (let i = 0; i < 36; i++) {
+      const c = document.createElement("i");
+      c.style.cssText = `left:${50 + (Math.random() - 0.5) * 60}%;background:${colors[i % 5]};--dx:${(Math.random() - 0.5) * 520}px;--dy:${-160 - Math.random() * 260}px;--r:${Math.random() * 720 - 360}deg;animation-delay:${Math.random() * 120}ms`;
+      box.appendChild(c);
+    }
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 1800);
   }
 
   function nextLabel() {
@@ -234,23 +315,28 @@
     </label>`;
 
   const SCREENS = {
-    you() {
-      const t = state.profile.stakes && state.profile.stuck ? Coach.triage(state.profile) : null;
+    you({ hadTriage } = {}) {
+      const p = state.profile;
+      const t = p.stakes && p.stuck ? Coach.triage(p) : null;
+      if (moreOpen == null) moreOpen = !!(p.name || p.role || p.context);
+      const n = [p.area, p.stakes, p.stuck].filter(Boolean).length;
       return `
-        <div class="howto">
-          <p class="howto-label">How Fathom works</p>
-          <p>In about 15 minutes, you'll look at your problem through three lenses. First you <b>dig down</b> to what's actually true. Then you <b>zoom out</b> to what keeps it going, and <b>read the game</b> to see how others will react. Last, you <b>rebuild</b> a plan and test it small.</p>
-          <ol class="howto-phases">${FP.PHASES.map((ph, i) => `<li class="${i === 0 ? "on" : ""}">${esc(ph.label)}</li>`).join('<li class="sep" aria-hidden="true">→</li>')}</ol>
-        </div>
-        <p class="intro">Start by telling me a little about you and the problem, so the coaching fits your situation.</p>
-        ${field("What should I call you?", "profile.name", { type: "text", ph: "First name", opt: true })}
-        <div class="group"><p class="q">I am a…</p><div class="chips">${chips("profile.role", FP.ROLES)}</div></div>
-        <div class="group"><p class="q">This problem is mostly about…</p><div class="chips">${chips("profile.area", FP.AREAS)}</div></div>
-        <div class="group"><p class="q">What's at stake?</p><div class="chips cards">${chips("profile.stakes", FP.STAKES)}</div></div>
-        <div class="group"><p class="q">How stuck are you?</p><div class="chips cards">${chips("profile.stuck", FP.STUCK)}</div></div>
-        <div class="group"><p class="q">What's this problem like? <i class="opt">pick any</i></p><div class="chips">${multiChips("profile.shape", FP.SHAPES)}</div></div>
-        ${field("Anything else the coach should know?", "profile.context", { ph: "e.g. I have two kids, a $500 budget and a deadline in March", opt: true })}
-        ${t ? `<div class="triage ${t.worth ? "go" : "warn"}"><b>${t.worth ? "Worth digging." : "Maybe just copy."}</b> ${esc(t.text.replace(/^honest take: /, ""))}</div>` : ""}`;
+        <ol class="howto-phases" aria-label="The five phases">${FP.PHASES.map((ph, i) => `<li class="${i === 0 ? "on" : ""}"><span>${i + 1}</span>${esc(ph.label)}</li>`).join("")}</ol>
+        <p class="intro">Three quick taps so the coaching fits your situation. No typing yet.</p>
+        <div class="group ${p.area ? "answered" : ""}" id="g-area"><p class="q"><span class="q-num">1</span>This problem is mostly about…</p><div class="chips">${chips("profile.area", FP.AREAS)}</div></div>
+        <div class="group ${p.stakes ? "answered" : ""}"><p class="q"><span class="q-num">2</span>What's at stake?</p><div class="chips cards">${chips("profile.stakes", FP.STAKES)}</div></div>
+        <div class="group ${p.stuck ? "answered" : ""}"><p class="q"><span class="q-num">3</span>How stuck are you?</p><div class="chips cards">${chips("profile.stuck", FP.STUCK)}</div></div>
+        ${t ? `<div class="triage ${t.worth ? "go" : "warn"} ${hadTriage ? "" : "pop"}"><b>${t.worth ? "Worth digging." : "Maybe just copy."}</b> ${esc(t.text.replace(/^honest take: /, ""))}</div>` : ""}
+        <div class="group"><p class="q">What's this problem like? <i class="opt">optional, pick any. It decides which lenses we recommend</i></p><div class="chips">${multiChips("profile.shape", FP.SHAPES)}</div></div>
+        <details class="more" id="moreDetails" ${moreOpen ? "open" : ""}>
+          <summary>Personalise it <i class="opt">optional: your name, role, any context</i></summary>
+          <div class="more-body">
+            ${field("What should I call you?", "profile.name", { type: "text", ph: "First name" })}
+            <div class="group"><p class="q">I am a…</p><div class="chips">${chips("profile.role", FP.ROLES)}</div></div>
+            ${field("Anything else the coach should know?", "profile.context", { ph: "e.g. I have two kids, a $500 budget and a deadline in March" })}
+          </div>
+        </details>
+        <p class="counter ${n === 3 ? "good" : ""}">${n === 3 ? "✓ All set. Next, you'll put the problem into words." : `${n} of 3 answered`}</p>`;
     },
     problem() {
       return `
@@ -277,7 +363,7 @@
         </div>
         <div class="starters"><span>Stuck? Try:</span>${FP.BELIEF_STARTERS.map((s) => `<button class="chip tiny" data-action="starter" data-text="${esc(s)}">${esc(s)}</button>`).join("")}</div>
         <ol class="belief-list">
-          ${b.map((x) => `<li class="belief"><span>${esc(x.text)}</span>${FP.findTerms(x.text, FP.ABSOLUTES).length ? '<em class="flag" title="Absolute words often signal assumptions">sounds absolute</em>' : ""}<button class="x" data-action="del-belief" data-id="${x.id}" aria-label="Remove">×</button></li>`).join("")}
+          ${b.map((x) => `<li class="belief ${x.id === newBeliefId ? "new" : ""}"><span>${esc(x.text)}</span>${FP.findTerms(x.text, FP.ABSOLUTES).length ? '<em class="flag" title="Absolute words often signal assumptions">sounds absolute</em>' : ""}<button class="x" data-action="del-belief" data-id="${x.id}" aria-label="Remove">×</button></li>`).join("")}
         </ol>
         <p class="counter ${b.length >= 6 ? "good" : ""}">${b.length} belief${b.length === 1 ? "" : "s"}${b.length < 6 ? " · aim for 6 or more" : " · great list"}</p>`;
     },
@@ -297,7 +383,7 @@
             <li class="sort-item k-${x.kind || "none"}">
               <p class="sort-text">${esc(x.text)}</p>
               <div class="seg" role="group" aria-label="Classify">
-                ${[["fact", "Fact"], ["assumption", "Assumption"], ["inherited", "Inherited"]].map(([k, l]) => `<button class="seg-btn ${x.kind === k ? "on" : ""}" data-action="kind" data-id="${x.id}" data-kind="${k}">${l}</button>`).join("")}
+                ${[["fact", "Fact"], ["assumption", "Assumption"], ["inherited", "Inherited"]].map(([k, l]) => `<button class="seg-btn ${x.kind === k ? "on" : ""}" aria-pressed="${x.kind === k}" data-action="kind" data-id="${x.id}" data-kind="${k}">${l}</button>`).join("")}
               </div>
               ${x.kind === "inherited" ? `<input class="why-input" type="text" data-bind="beliefs.${i}.why" value="${esc(x.why || "")}" placeholder="Who first decided this, and why? Does that reason still apply to you?" />` : ""}
             </li>`).join("")}
@@ -450,9 +536,26 @@
         <div class="pledge" data-live="pledge"></div>`;
     },
     blueprint() {
+      const d = blueprintData();
+      const caught = d.assumptions.length + d.inherited.length;
+      const players = state.players.list.filter((x) => x.name).length;
+      const when = state.test.when ? new Date(state.test.when + "T12:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }) : "";
+      const stats = [[caught, `assumption${caught === 1 ? "" : "s"} caught`], [d.facts.length, `fact${d.facts.length === 1 ? "" : "s"} checked`], [d.options.length, `option${d.options.length === 1 ? "" : "s"} built`]];
+      if (players) stats.push([players, `player${players === 1 ? "" : "s"} mapped`]);
       return `
+        <div class="done-card">
+          <div class="done-top">
+            <span class="done-badge" aria-hidden="true">✓</span>
+            <div>
+              <h2>${d.name && !state.demo ? `Nice work, ${esc(d.name)}.` : "You saw to the bottom of it."}</h2>
+              <p>${state.test.how ? `Your next move: <b>run your small test${when ? ` by ${esc(when)}` : ""}</b>. Then come back and update your facts.` : "Your one-page plan is below. Add a small test to make it real."}</p>
+            </div>
+          </div>
+          <dl class="done-stats">${stats.map(([n, l]) => `<div><dt>${n}</dt><dd>${l}</dd></div>`).join("")}</dl>
+          ${state.test.how && state.test.when ? `<button class="btn primary" data-action="ics">📅 Add the test to my calendar</button>` : ""}
+        </div>
         <div class="doc-actions">
-          <button class="btn primary" data-action="copy-md">Copy as text</button>
+          <button class="btn ${state.test.how && state.test.when ? "ghost" : "primary"}" data-action="copy-md">Copy as text</button>
           <button class="btn ghost" data-action="download">Download .md</button>
           <button class="btn ghost" data-action="print">Print / PDF</button>
           <span class="spacer"></span>
@@ -530,27 +633,43 @@
   }
 
   /* ======================= Actions ======================= */
+  const PHASE_CHEER = {
+    dig: "Problem framed. Now let's dig down to what's actually true.",
+    zoom: "Good digging. Now zoom out and look at the bigger picture.",
+    rebuild: "You've seen the whole picture. Time to rebuild a plan.",
+    act: "Nearly there. Let's turn the plan into one small test.",
+  };
   function go(i) {
     i = Math.max(0, Math.min(FP.STAGES.length - 1, i));
+    const from = FP.STAGES[state.stage].phase, to = FP.STAGES[i].phase;
+    const firstTime = i > state.visited;
     state.stage = i; state.visited = Math.max(state.visited, i);
-    save(); render();
+    save(); render(true);
+    if (firstTime && from !== to && PHASE_CHEER[to] && !state.demo) toast(PHASE_CHEER[to]);
     window.scrollTo({ top: 0, behavior: "smooth" });
     app.focus({ preventScroll: true });
   }
   function next() {
     const k = FP.STAGES[state.stage].key;
-    if (k === "problem" && !state.problem.trim()) { toast("Write your problem in one sentence first."); $('[data-bind="problem"]').focus(); return; }
-    if (k === "you" && !state.profile.area) { toast("Pick what the problem is mostly about."); return; }
+    if (k === "problem" && !state.problem.trim()) { nudge($('[data-bind="problem"]').closest(".field"), "Write your problem in one sentence first. Rough is fine."); $('[data-bind="problem"]').focus(); return; }
+    if (k === "you" && !state.profile.area) { nudge($("#g-area"), "Pick what the problem is mostly about. One tap."); return; }
     go(state.stage + 1);
+  }
+  function nudge(el, msg) {
+    toast(msg);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.remove("need"); void el.offsetWidth; el.classList.add("need");
   }
   function addBelief(text) {
     const inp = $("#beliefInput");
     const v = (text ?? (inp ? inp.value : "")).trim();
     if (!v) return;
     if (state.beliefs.some((b) => b.text.toLowerCase() === v.toLowerCase())) { toast("Already on your list."); return; }
-    state.beliefs.push({ id: uid(), text: v, kind: null });
+    const id = uid(); newBeliefId = id;
+    state.beliefs.push({ id, text: v, kind: null });
     save(); renderStage(); renderRail();
-    const n = $("#beliefInput"); if (n && text == null) n.focus();
+    const n = $("#beliefInput"); if (n && text == null) { n.value = ""; n.focus(); }
   }
 
   let aborter = null;
@@ -607,6 +726,7 @@
     if (t.tagName === "TEXTAREA") fit(t);
     save(); live(FP.STAGES[state.stage].key); refreshGuided();
   });
+  app.addEventListener("toggle", (e) => { if (e.target.id === "moreDetails") moreOpen = e.target.open; }, true);
   app.addEventListener("change", (e) => { if (e.target.tagName === "SELECT" && e.target.dataset.bind) { setPath(state, e.target.dataset.bind, e.target.value); save(); live(FP.STAGES[state.stage].key); } });
 
   document.addEventListener("click", (e) => {
@@ -626,21 +746,38 @@
     if (!a) return;
     const act = a.dataset.action, d = a.dataset;
     switch (act) {
-      case "home": state.started = false; save(); render(); break;
-      case "start-new":
-        if (state.started && (state.problem || state.beliefs.length) && a.dataset.armed !== "1") {
-          a.dataset.armed = "1"; a.textContent = "Click again to clear and start fresh"; setTimeout(() => { if (a.isConnected) { a.dataset.armed = ""; a.textContent = "Start a new problem"; } }, 3500); break;
+      case "home": state.started = false; writeNow(); render(); window.scrollTo({ top: 0 }); break;
+      case "start-new": {
+        const mine = state.demo ? load(MINE) : state;
+        if (hasContent(mine) && a.dataset.armed !== "1") {
+          const label = a.textContent;
+          a.dataset.armed = "1"; a.classList.add("armed"); a.textContent = "Click again to erase it and start fresh";
+          setTimeout(() => { if (a.isConnected) { a.dataset.armed = ""; a.classList.remove("armed"); a.textContent = label; } }, 4000); break;
         }
-        state = fresh(); state.started = true; save(); render(); break;
-      case "resume": state = load(); state.started = true; render(); break;
+        localStorage.removeItem(MINE);
+        state = fresh(); state.started = true; moreOpen = null; writeNow(); render(true); window.scrollTo({ top: 0 }); break;
+      }
+      case "resume": state = load() || fresh(); state.started = true; moreOpen = null; render(true); window.scrollTo({ top: 0 }); break;
       case "demo": {
+        // Park the user's own session so the example never overwrites it
+        if (!state.demo && hasContent(state)) localStorage.setItem(MINE, JSON.stringify(Object.assign({}, state, { started: false })));
         const D = JSON.parse(JSON.stringify(FP.DEMO));
-        state = Object.assign(fresh(), D, { started: true, stage: 0, visited: FP.STAGES.length - 1 });
+        state = Object.assign(fresh(), D, { started: true, demo: true, stage: 0, visited: FP.STAGES.length - 1 });
         state.beliefs = D.beliefs.map((b) => ({ id: uid(), ...b }));
         const dt = new Date(Date.now() + 14 * 864e5); state.test.when = dt.toISOString().slice(0, 10);
-        save(); render(); toast("Loaded Priya's example. Click through it, or start your own from Home.");
+        moreOpen = null; writeNow(); render(true); window.scrollTo({ top: 0 });
+        toast("This is Priya's example. Your own work is kept safe.");
         break;
       }
+      case "exit-demo": {
+        const mine = load(MINE);
+        localStorage.removeItem(MINE);
+        state = mine || fresh(); state.started = true; state.demo = false; moreOpen = null;
+        writeNow(); render(true); window.scrollTo({ top: 0 });
+        toast(mine ? "Back to your own problem." : "Your turn. Start with three quick taps.");
+        break;
+      }
+      case "ics": downloadIcs(); break;
       case "back": state.stage === 0 ? (state.started = false, save(), render()) : go(state.stage - 1); break;
       case "next": next(); break;
       case "goto": go(+d.i); break;
@@ -754,6 +891,21 @@
       ${pl.batna ? `<p class="qa"><b>Walk-away option:</b> ${esc(pl.batna)}</p>` : ""}
       ${pl.change ? `<p class="lever-doc"><span class="tag game">change the game</span> ${esc(pl.change)}</p>` : ""}`;
   }
+  function downloadIcs() {
+    const t = state.test; if (!t.when) return;
+    const icsEsc = (v) => String(v || "").replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\r?\n/g, "\\n");
+    const day = t.when.replace(/-/g, "");
+    const next = new Date(t.when + "T12:00"); next.setDate(next.getDate() + 1);
+    const end = next.toISOString().slice(0, 10).replace(/-/g, "");
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+    const desc = [`Testing: ${t.what || state.keyBelief}`, `How: ${t.how}`, t.success && `It works if: ${t.success}`, t.fail && `If not: ${t.fail}`].filter(Boolean).join("\n");
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Fathom//Problem-solving coach//EN", "BEGIN:VEVENT",
+      `UID:fathom-${state.id}@fathom`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${day}`, `DTEND;VALUE=DATE:${end}`,
+      `SUMMARY:${icsEsc("Fathom test: " + trunc(state.problem || t.how, 60))}`, `DESCRIPTION:${icsEsc(desc)}`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })), link = document.createElement("a");
+    link.href = url; link.download = "fathom-test.ics"; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("Calendar file downloaded. Open it to add the test.");
+  }
   function blueprintMd() {
     const s = state, d = blueprintData(), L = [];
     L.push(`# Fathom blueprint${d.name ? ` (${d.name})` : ""}`, `_${d.date}_`, "", `## The problem`, s.problem || "-");
@@ -823,7 +975,7 @@
   }
 
   // Keyboard: Cmd/Ctrl+Enter moves forward
-  document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && state.started && !dlg.open) { e.preventDefault(); next(); } });
+  document.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && state.started && !dlg.open && !src.open) { e.preventDefault(); next(); } });
 
   render();
 })();
